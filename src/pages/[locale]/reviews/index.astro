@@ -77,7 +77,7 @@ const format = new Intl.NumberFormat(locale);
     };
     form.addEventListener('submit', event => event.preventDefault());
     form.addEventListener('input', () => { page = 1; update(); });
-    form.addEventListener('reset', () => queueMicrotask(() => { page = 1; update(); }));
+    form.addEventListener('reset', () => requestAnimationFrame(() => { page = 1; update(); }));
     previous.addEventListener('click', () => { page--; update(); if (previous.disabled) next.focus(); });
     next.addEventListener('click', () => { page++; update(); if (next.disabled) previous.focus(); });
     update();

@@ -39,11 +39,15 @@ export async function createTestFixture(count = 125) {
     }
     await writeFile(resolve(fixture,'workspace/drafts/local-only.md'),markdown({
       id:'local-only',title:'Private journal marker',language:'en',publishedDate:'2026-12-04',
-      draft:true,poster:'movies/local-only/poster.webp',
+      draft:true,poster:'movies/local-only/poster.webp',genres:['science-fiction'],watchedDate:'2026-12-03',rating:4.5,
+      directors:['架空の監督'],directorNames:{nativeLanguage:'ja',english:['Sample Director']},
     }, 'Never include this marker in a public build.'));
+    await writeFile(resolve(fixture,'workspace/temporary/local-only.ja.md'), '非公開の翻訳テスト。');
+    run(['scripts/content.ts','translate','local-only','ja','temporary/local-only.ja.md']);
     const assetDir = resolve(fixture,'workspace/images/movies/local-only');
     await mkdir(assetDir,{recursive:true});
     await sharp({create:{width:24,height:32,channels:3,background:'#a37767'}}).webp().toFile(resolve(assetDir,'poster.webp'));
-    return {fixture, astro, run, cleanup};
+    const publicReviewCount = (await readdir(resolve(fixture,'src/content/reviews'))).filter(file => file.endsWith('.md')).length;
+    return {fixture, astro, run, cleanup, publicReviewCount};
   } catch (error) { await cleanup(); throw error; }
 }

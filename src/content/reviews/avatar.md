@@ -7,6 +7,8 @@ localizedTitles: {"en": {"title": "Avatar", "source": "https://www.avatar.com/mo
 releaseYear: 2009
 directors: ["James Cameron"]
 genres: ["science-fiction"]
+rating: 4
+watchedDate: "2026-11-15"
 publishedDate: "2026-12-01"
 sample: true
 favorite: false

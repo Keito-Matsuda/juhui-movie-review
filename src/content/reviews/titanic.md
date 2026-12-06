@@ -7,6 +7,8 @@ localizedTitles: {"en": {"title": "Titanic", "source": "https://www.paramountpic
 releaseYear: 1997
 directors: ["James Cameron"]
 genres: ["romance", "drama"]
+rating: 4.5
+watchedDate: "2026-11-29"
 publishedDate: "2026-12-04"
 sample: true
 favorite: true

@@ -4,7 +4,9 @@ import { site, type Locale } from '../config/site';
 export const draftMode = import.meta.env.DEV && import.meta.env.MODE === 'drafts';
 export async function getReviews() {
   const published = await getCollection('reviews', ({data}) => !data.draft && (site.showSamples || !data.sample));
-  const drafts = draftMode ? await getCollection('drafts', ({data}) => data.draft) : [];
+  const drafts = draftMode ? await getCollection('drafts', ({data}) =>
+    data.draft && !(data.id.startsWith('notion-') && /^a[ñn]o\s+\d+$/iu.test(data.title)),
+  ) : [];
   const draftIds = new Set(drafts.map(entry => entry.data.id));
   return [...drafts, ...published.filter(entry => !draftIds.has(entry.data.id))]
     .sort((a, b) => b.data.publishedDate.localeCompare(a.data.publishedDate) || a.data.id.localeCompare(b.data.id));

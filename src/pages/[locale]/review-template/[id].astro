@@ -1,0 +1,18 @@
+---
+import ReviewDetail from '../../../components/ReviewDetail.astro';
+import { locales, type Locale } from '../../../config/site';
+import { draftMode, getReviews, type ReviewEntry } from '../../../lib/reviews';
+
+export async function getStaticPaths() {
+  if (!draftMode) return [];
+  const drafts = (await getReviews()).filter(entry => entry.data.draft);
+  return locales.flatMap(locale => drafts.map(entry => ({
+    params: {locale, id: entry.data.id}, props: {entry},
+  })));
+}
+
+interface Props { entry: ReviewEntry; }
+const {entry} = Astro.props;
+const locale = Astro.params.locale as Locale;
+---
+<ReviewDetail {locale} {entry} template />

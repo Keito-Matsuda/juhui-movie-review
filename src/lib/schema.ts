@@ -29,6 +29,10 @@ export const reviewSchema = z.strictObject({
   localizedTitles: z.partialRecord(z.enum(locales), titleCredit).optional(),
   releaseYear: optional(z.number().int().min(1870).max(2200)),
   directors: z.array(z.string()).default([]),
+  directorNames: z.strictObject({
+    nativeLanguage: z.string().regex(/^[a-z]{2,3}$/),
+    english: z.array(z.string().trim().min(1)).min(1),
+  }).optional(),
   genres: z.array(id).default([]),
   rating: optional(z.number().min(0).max(5).multipleOf(0.5)),
   watchedDate: optional(date),

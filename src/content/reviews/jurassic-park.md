@@ -7,6 +7,8 @@ localizedTitles: {"en": {"title": "Jurassic Park", "source": "https://www.univer
 releaseYear: 1993
 directors: ["Steven Spielberg"]
 genres: ["science-fiction", "thriller"]
+rating: 4.5
+watchedDate: "2026-11-22"
 publishedDate: "2026-12-03"
 sample: true
 favorite: true

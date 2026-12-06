@@ -7,6 +7,8 @@ localizedTitles: {"en": {"title": "Frozen", "source": "https://movies.disney.com
 releaseYear: 2013
 directors: ["Chris Buck", "Jennifer Lee"]
 genres: ["animation", "fantasy"]
+rating: 3.5
+watchedDate: "2026-11-01"
 publishedDate: "2026-12-01"
 sample: true
 favorite: false

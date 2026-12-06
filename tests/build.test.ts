@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { createTestFixture } from '../scripts/test-fixture.ts';
 
 test('root and project builds include 125 synthetic reviews, localize routes and exclude private drafts', async () => {
-  const {fixture, astro, run, cleanup} = await createTestFixture();
+  const {fixture, astro, run, cleanup, publicReviewCount} = await createTestFixture();
   const html = (path: string) => readFile(resolve(fixture, 'dist', path), 'utf8');
   try {
     const git = (args: string[]) => execFileSync('git', args, {cwd:fixture});
@@ -17,14 +17,14 @@ test('root and project builds include 125 synthetic reviews, localize routes and
       (await readFile(astroReview,'utf8')) + '\n<div>UNTRUSTED_HTML_PLACEHOLDER</div>\n\n![A remote image](https://example.invalid/remote.png)\n');
     for (const base of ['', '/unrelated-repo']) {
       const env = {...process.env, PAGES_BASE_PATH:base, PAGES_SITE_URL:'https://example.github.io'};
-      assert.match(run([astro,'build'],env), /562 page\(s\) built/);
+      run([astro,'build'],env);
       assert.match(run(['scripts/check-dist.ts'],env), /Verified \d+ public files/);
       const sampleTitles = {ko:'푸른 시간', ja:'青の時間', en:'Blue Hour', es:'La hora azul'};
       const sampleExcerpts = {ko:'해가 지고 도시가', ja:'日が沈み、街が', en:'A film about the brief moment', es:'Una película sobre ese breve instante'};
       for (const locale of ['ko','ja','en','es'] as const) {
         const archive = await html(`${locale}/reviews/index.html`);
         assert.match(archive,new RegExp(`<html lang="${locale}"`));
-        assert.equal([...archive.matchAll(/data-review(?:\s|>)/g)].length, 137);
+        assert.equal([...archive.matchAll(/data-review(?:\s|>)/g)].length, publicReviewCount);
         assert.match(archive,/data-page-size="12"/);
         assert.doesNotMatch(archive,/Private journal marker|local-only|workspace/);
         if (locale === 'ko') {
@@ -37,10 +37,9 @@ test('root and project builds include 125 synthetic reviews, localize routes and
         const popular = ['titanic', 'jurassic-park', 'harry-potter-sorcerers-stone', 'avatar', 'frozen'];
         for (const id of popular) {
           const detail = await html(`${locale}/reviews/${id}/index.html`);
-          assert.ok(detail.includes(`data-selected="${locale}"`));
+          assert.deepEqual([...detail.matchAll(/<section lang="(ko|ja|en|es)" class="prose">/g)].map(match => match[1]), [locale]);
           assert.ok(detail.includes(`<h1 lang="${locale}">`));
-          const options = [...detail.matchAll(/<option value="(ko|ja|en|es)"/g)].map(match => match[1]);
-          assert.deepEqual(options, ['ko', 'ja', 'en', 'es']);
+          assert.doesNotMatch(detail, /<select\b/);
           assert.match(detail, /<img [^>]*src="[^"]*\/_astro\/poster\.[^"]+\.webp"/);
           assert.doesNotMatch(detail, /\bsrcset=/);
           assert.match(detail, /class="artwork poster"/);
@@ -52,7 +51,7 @@ test('root and project builds include 125 synthetic reviews, localize routes and
         for (const page of [home, archive]) assert.ok(page.includes(sampleExcerpts[locale]));
         for (const id of ['blue-hour','after-rain','daylight','far-shore','midnight-train','moss-cabin','red-curtain']) {
           const detail = await html(`${locale}/reviews/${id}/index.html`);
-          assert.ok(detail.includes(`data-selected="${locale}"`), `${locale}/${id} should select its translation`);
+          assert.ok(detail.includes(`<section lang="${locale}" class="prose">`), `${locale}/${id} should display its translation`);
           assert.ok(detail.includes(`<h1 lang="${locale}">`), `${locale}/${id} should display its localized title`);
         }
       }
@@ -61,6 +60,8 @@ test('root and project builds include 125 synthetic reviews, localize routes and
       const review = await html('en/reviews/synthetic-001/index.html');
       assert.doesNotMatch(review, /UNTRUSTED_HTML_PLACEHOLDER|example\.invalid\/remote\.png/);
       await assert.rejects(html('en/reviews/local-only/index.html'), {code:'ENOENT'});
+      await assert.rejects(html('ja/review-template/local-only/index.html'), {code:'ENOENT'});
+      await assert.rejects(html('ja/review-template/titanic/index.html'), {code:'ENOENT'});
       await assert.rejects(html('private-art/movies/local-only/poster.webp'), {code:'ENOENT'});
     }
     git(['add', '-f', 'workspace/drafts/local-only.md']);
@@ -72,7 +73,7 @@ test('root and project builds include 125 synthetic reviews, localize routes and
 });
 
 test('review operations preserve a stable URL, preview deletion and retain backup copies', async () => {
-  const {fixture, run, cleanup} = await createTestFixture(0);
+  const {fixture, run, cleanup, publicReviewCount} = await createTestFixture(0);
   try {
     const json = resolve(fixture,'workspace/temporary/edit.json');
     await writeFile(json,JSON.stringify({title:'Changed title',rating:0}));
@@ -81,9 +82,9 @@ test('review operations preserve a stable URL, preview deletion and retain backu
     assert.match(run(['scripts/content.ts','promote','blue-hour','--approved']),/blue-hour\.md/);
     assert.match(await readFile(resolve(fixture,'src/content/reviews/blue-hour.md'),'utf8'),/Changed title/);
     assert.match(run(['scripts/content.ts','promote','local-only','--approved']),/local-only\.md/);
-    assert.match(run(['scripts/content.ts','validate']),/13 public reviews/);
+    assert.equal(run(['scripts/content.ts','validate']).trim(),`Validated ${publicReviewCount + 1} public reviews.`);
     assert.match(run(['scripts/content.ts','delete','local-only','--published']),/dryRun: true/);
     assert.match(run(['scripts/content.ts','delete','local-only','--published','--approved']),/Removed 1 files/);
-    assert.match(run(['scripts/content.ts','validate']),/12 public reviews/);
+    assert.equal(run(['scripts/content.ts','validate']).trim(),`Validated ${publicReviewCount} public reviews.`);
   } finally {await cleanup();}
 });

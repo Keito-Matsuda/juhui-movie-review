@@ -1,0 +1,65 @@
+---
+import { render } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import Artwork from './Artwork.astro';
+import { type Locale } from '../config/site';
+import { getTranslations, type ReviewEntry, reviewDisplay } from '../lib/reviews';
+import { formatDate, genreName, languageNames, messages } from '../i18n';
+import { route } from '../lib/routes';
+interface Props {
+  locale: Locale;
+  entry: ReviewEntry;
+  previous?: ReviewEntry;
+  next?: ReviewEntry;
+  template?: boolean;
+}
+const {locale, entry, previous, next, template = false} = Astro.props;
+const t = messages[locale];
+const d = entry.data;
+const englishDirectors = d.directorNames &&
+  (locale !== d.directorNames.nativeLanguage || !d.directors.length) ? d.directorNames.english : undefined;
+const directors = englishDirectors ?? d.directors;
+const directorsLanguage = englishDirectors ? 'en' : d.directorNames?.nativeLanguage;
+const translations = await getTranslations();
+const display = reviewDisplay(entry, locale, translations);
+const {Content} = await render(display.body);
+const bodyLanguage = display.body.data.language;
+const path = template ? `review-template/${d.id}` : `reviews/${d.id}`;
+const credit = d.poster ? d.posterCredit : d.coverCredit ?? d.posterCredit;
+---
+<Layout {locale} title={display.title} {path} previewLabel={template ? t.reviewTemplate : undefined} description={display.excerpt || (d.spoiler ? t.spoilers : undefined)}>
+  <article class="detail">
+    <a class="back" href={route(locale, 'reviews')}>← {t.back}</a>
+    <header class="detail-heading">
+      {d.poster && <Artwork path={d.poster} alt={d.posterAlt} eager />}
+      <div>
+        <p class="eyebrow">{[d.releaseYear, ...d.genres.map(genre => genreName(genre, locale))].filter(Boolean).join(' · ')}</p>
+        <h1 lang={display.titleLanguage}>{display.title}</h1>
+        {d.originalTitle && d.originalTitle !== display.title && <p class="muted">{d.originalTitle}</p>}
+        {d.rating !== undefined && <p class="rating">★ {new Intl.NumberFormat(locale).format(d.rating)} / 5</p>}
+        {d.sample && <p class="note">{t.sample}</p>}
+      </div>
+    </header>
+    {!d.poster && d.cover && <Artwork path={d.cover} alt={d.coverAlt} kind="cover" eager />}
+    {credit && <p class="image-credit">
+      {credit.caption[locale]} · {credit.showLinks === false ? credit.author : <a href={credit.source}>{credit.author}</a>}
+      {' · '}{credit.showLinks !== false && credit.licenseUrl ? <a href={credit.licenseUrl}>{credit.license}</a> : credit.license}
+    </p>}
+    <dl class="facts">
+      {directors.length > 0 && <div><dt>{t.director}</dt><dd lang={directorsLanguage}>{directors.join(', ')}</dd></div>}
+      {d.watchedDate && <div><dt>{t.viewed}</dt><dd><time datetime={d.watchedDate}>{formatDate(d.watchedDate, locale)}</time></dd></div>}
+      <div><dt>{t.published}</dt><dd><time datetime={d.publishedDate}>{formatDate(d.publishedDate, locale)}</time></dd></div>
+    </dl>
+    <div class="reading">
+      {bodyLanguage !== locale && <p class="note">{t.original} · <span lang={bodyLanguage}>{languageNames[bodyLanguage]}</span></p>}
+      <section lang={bodyLanguage} class="prose">
+        {d.spoiler ? <details class="spoiler"><summary>{t.reveal}</summary><Content /></details> : <Content />}
+      </section>
+    </div>
+    {d.gallery.length > 0 && <section class="gallery"><h2>{t.gallery}</h2><div>{d.gallery.map(item => <Artwork path={item.path} alt={item.alt} kind="gallery" />)}</div></section>}
+    {(previous || next) && <nav class="neighbors near-links" aria-label={t.reviews}>
+      {previous && <a href={route(locale, `reviews/${previous.data.id}`)}>← {reviewDisplay(previous, locale, translations).title}</a>}
+      {next && <a href={route(locale, `reviews/${next.data.id}`)}>{reviewDisplay(next, locale, translations).title} →</a>}
+    </nav>}
+  </article>
+</Layout>

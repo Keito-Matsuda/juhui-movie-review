@@ -7,6 +7,8 @@ localizedTitles: {"en": {"title": "Harry Potter and the Sorcerer’s Stone", "so
 releaseYear: 2001
 directors: ["Chris Columbus"]
 genres: ["fantasy"]
+rating: 4
+watchedDate: "2026-11-08"
 publishedDate: "2026-12-02"
 sample: true
 favorite: false

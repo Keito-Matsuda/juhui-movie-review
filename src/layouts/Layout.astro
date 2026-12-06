@@ -4,8 +4,8 @@ import { messages, languageNames } from '../i18n';
 import { route } from '../lib/routes';
 import { draftMode } from '../lib/reviews';
 import '../styles/global.css';
-interface Props { locale: Locale; title?: string; path?: string; description?: string; }
-const { locale, title, path = '', description = site.description[locale] } = Astro.props;
+interface Props { locale: Locale; title?: string; path?: string; description?: string; previewLabel?: string; }
+const { locale, title, path = '', description = site.description[locale], previewLabel } = Astro.props;
 const t = messages[locale];
 const pageTitle = title ? `${title} · ${site.title}` : site.title;
 ---
@@ -47,7 +47,7 @@ const pageTitle = title ? `${title} · ${site.title}` : site.title;
       </div>
     </header>
     <main class="wrap" id="main">
-      {draftMode && <p class="private-banner">{t.draft}</p>}
+      {draftMode && <p class="private-banner">{previewLabel ?? t.draft}</p>}
       <slot />
     </main>
     <footer class="wrap site-footer">

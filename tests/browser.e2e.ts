@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { resolve } from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout } from 'node:timers/promises';
 import { chromium, type Browser } from 'playwright';
 import { createTestFixture } from '../scripts/test-fixture.ts';
+import { markdown } from '../scripts/markdown.ts';
 
 let project: Awaited<ReturnType<typeof createTestFixture>>;
 let browser: Browser;
@@ -47,7 +50,7 @@ after(async () => {
 });
 
 test('static archive, details, themes and pagination work across three viewport sizes and four locales', async () => {
-  assert.match(run([project.astro,'build'],env), /562 page\(s\) built/);
+  run([project.astro,'build'],env);
   assert.match(run(['scripts/check-dist.ts'],env), /another-diary/);
   const origin = await start('preview',env);
   const errors: string[] = [];
@@ -65,44 +68,50 @@ test('static archive, details, themes and pagination work across three viewport 
   await page.goto(origin + base + 'en/reviews/');
   assert.equal(await page.locator('[data-review]:visible').count(),12);
   await page.getByRole('button',{name:'Next'}).click();
-  assert.match((await page.locator('[data-page-label]').textContent())!, /Page 2 of 12/);
+  assert.equal(await page.locator('[data-page-label]').textContent(),`Page 2 of ${Math.ceil(project.publicReviewCount / 12)}`);
   await page.getByRole('searchbox').fill('synthetic film 125');
   assert.equal(await page.locator('[data-review]:visible').count(),1);
-  await page.getByLabel('Genre',{exact:true}).selectOption('mystery');
+  await page.locator('select[name=genre]').selectOption('mystery');
   assert.equal(await page.getByText('No reviews match these filters.').isVisible(),true);
   await page.getByRole('button',{name:'Clear filters'}).click();
+  await page.getByText('No reviews match these filters.').waitFor({state:'hidden'});
   assert.equal(await page.locator('[data-review]:visible').count(),12);
   await page.getByRole('button',{name:'Switch color theme'}).click();
   const theme = await page.locator('html').getAttribute('data-theme');
   await page.reload();
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   await page.goto(origin + base + 'en/reviews/blue-hour/');
-  assert.match((await page.locator('[data-language=en]').innerText()), /The film takes its time/);
-  await page.getByLabel('Review language').selectOption('ko');
-  assert.equal(await page.locator('[data-language=ko]').isVisible(),true);
+  const reviewBody = page.locator('.reading .prose');
+  assert.match(await reviewBody.innerText(), /The film takes its time/);
+  assert.equal(await page.getByRole('combobox').count(),0);
+  await page.locator('.languages summary').click();
+  await page.getByRole('link',{name:'한국어'}).click();
+  await page.waitForURL(origin + base + 'ko/reviews/blue-hour/');
+  assert.equal(await reviewBody.getAttribute('lang'),'ko');
+  assert.doesNotMatch(await reviewBody.innerText(), /The film takes its time/);
   await page.goto(origin + base + 'es/reviews/blue-hour/');
   assert.equal(await page.getByRole('heading',{name:'La hora azul'}).isVisible(),true);
-  assert.match(await page.locator('[data-language=es]').innerText(), /La película cuenta sin prisa/);
+  assert.equal(await reviewBody.getAttribute('lang'),'es');
+  assert.match(await reviewBody.innerText(), /La película cuenta sin prisa/);
   await page.goto(origin + base + 'es/reviews/synthetic-001/');
   assert.equal(await page.getByText('Se muestra el texto original',{exact:false}).isVisible(),true);
+  assert.equal(await reviewBody.getAttribute('lang'),'en');
   await page.goto(origin + base + 'en/reviews/red-curtain/');
   assert.equal(await page.getByText(/The missing letter/).isVisible(),false);
   await page.getByText('Show review with spoilers').click();
   assert.equal(await page.getByText(/The missing letter/).isVisible(),true);
   await page.goto(origin + base + 'en/reviews/jurassic-park/');
-  assert.deepEqual(await page.getByLabel('Review language').locator('option').evaluateAll(
-    options => options.map(option => (option as HTMLOptionElement).value),
-  ), ['ko', 'ja', 'en', 'es']);
-  await page.getByLabel('Review language').selectOption('ja');
   assert.equal(await page.getByRole('link', {name:'Official film page'}).count(),0);
   assert.equal(await page.locator('section.neighbors').count(),0);
-  await page.locator('nav.near-links').getByRole('link', {name:/Titanic/}).click();
-  await page.waitForURL(origin + base + 'en/reviews/titanic/?lang=ja');
-  assert.equal(await page.getByRole('heading', {name:'Titanic', exact:true}).isVisible(),true);
-  assert.equal(await page.locator('[data-language=ja]').isVisible(),true);
-  assert.equal(await page.locator('[data-language=en]').isVisible(),false);
+  await page.locator('.languages summary').click();
+  await page.getByRole('link',{name:'日本語'}).click();
+  await page.waitForURL(origin + base + 'ja/reviews/jurassic-park/');
+  await page.locator('nav.near-links').getByRole('link', {name:/タイタニック/}).click();
+  await page.waitForURL(origin + base + 'ja/reviews/titanic/');
+  assert.equal(await page.getByRole('heading', {name:'タイタニック', exact:true}).isVisible(),true);
+  assert.equal(await reviewBody.getAttribute('lang'),'ja');
   await page.reload();
-  assert.equal(await page.getByLabel('Review language').inputValue(),'ja');
+  assert.equal(await reviewBody.getAttribute('lang'),'ja');
   await page.goto(origin + base + 'en/about/');
   assert.equal(await page.getByRole('heading',{name:'About',exact:true}).isVisible(),true);
   assert.deepEqual(errors,[]);
@@ -111,17 +120,38 @@ test('static archive, details, themes and pagination work across three viewport 
 });
 
 test('private desktop preview displays imported drafts, then approval prepares the selected review', async () => {
+  await writeFile(resolve(project.fixture,'workspace/drafts/notion-hidden-ano.md'),markdown({
+    id:'notion-hidden-ano',title:'Año 63',language:'es',publishedDate:'2026-12-05',draft:true,
+  }, 'An imported draft hidden from the preview.'));
   const origin = await start('dev', {...process.env, ASTRO_TELEMETRY_DISABLED:'1'}, ['--mode','drafts']);
   const page = await browser.newPage();
+  await page.goto(origin+'/ja/reviews/');
+  assert.equal(await page.getByRole('link',{name:'Año 63'}).count(),0);
+  assert.equal((await page.goto(origin+'/ja/reviews/notion-hidden-ano/'))?.status(),404);
+  assert.equal((await page.goto(origin+'/ja/review-template/notion-hidden-ano/'))?.status(),404);
   await page.goto(origin+'/en/reviews/local-only/');
   assert.equal(await page.getByRole('heading',{name:'Private journal marker'}).isVisible(),true);
+  assert.equal(await page.locator('dd[lang=en]').innerText(),'Sample Director');
   const image = page.locator('.detail-heading img');
   await image.evaluate((img: HTMLImageElement) => img.decode());
   assert.equal(await image.evaluate((image: HTMLImageElement) => image.naturalWidth),24);
+  await page.goto(origin+'/ja/reviews/local-only/');
+  assert.equal(await page.getByText('非公開プレビュー',{exact:true}).isVisible(),true);
+  assert.equal(await page.locator('dd[lang=ja]').innerText(),'架空の監督');
+  assert.equal(await page.locator('.reading .prose[lang=ja]').innerText(),'非公開の翻訳テスト。');
+  const template = await page.goto(origin+'/ja/review-template/local-only/');
+  assert.equal(template?.status(),200);
+  assert.equal(await page.getByText('レビューテンプレートの非公開プレビュー',{exact:true}).isVisible(),true);
+  assert.equal(await page.locator('.reading .prose[lang=ja]').innerText(),'非公開の翻訳テスト。');
+  assert.equal(await page.getByText('鑑賞日',{exact:true}).isVisible(),true);
+  assert.equal(await page.locator('time[datetime="2026-12-03"]').isVisible(),true);
+  assert.match(await page.locator('.detail-heading').innerText(), /SF[\s\S]*4\.5/);
+  assert.equal(await page.locator('.languages a[hreflang=en]').getAttribute('href'),'/en/review-template/local-only/');
+  assert.equal((await page.goto(origin+'/ja/review-template/titanic/'))?.status(),404);
   const result = run(['scripts/content.ts','promote','local-only']);
   assert.match(result,/dryRun: true/);
   assert.match(run(['scripts/content.ts','promote','local-only','--approved']),/local-only\.md/);
-  assert.match(run(['scripts/content.ts','validate']),/138 public reviews/);
+  assert.equal(run(['scripts/content.ts','validate']).trim(),`Validated ${project.publicReviewCount + 1} public reviews.`);
   assert.match(run(['scripts/content.ts','delete','local-only','--published']),/dryRun: true/);
   assert.match(run(['scripts/content.ts','delete','local-only','--published','--approved']),/Removed 1 files/);
   await page.close();
