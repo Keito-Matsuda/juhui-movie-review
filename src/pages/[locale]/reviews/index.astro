@@ -1,0 +1,86 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Card from '../../../components/Card.astro';
+import { locales, site, type Locale } from '../../../config/site';
+import { getReviews, getTranslations, reviewDisplay } from '../../../lib/reviews';
+import { genreName, messages } from '../../../i18n';
+export const getStaticPaths = () => locales.map(locale => ({params: {locale}}));
+const locale = Astro.params.locale as Locale;
+const t = messages[locale];
+const [entries, translations] = await Promise.all([getReviews(), getTranslations()]);
+const genres = [...new Set(entries.flatMap(entry => entry.data.genres))].sort((a,b) => genreName(a, locale).localeCompare(genreName(b, locale), locale));
+const years = [...new Set(entries.flatMap(({data}) => data.releaseYear ?? []))].sort((a,b) => b-a);
+const watched = [...new Set(entries.flatMap(({data}) => data.watchedDate?.slice(0,4) ?? []))].sort().reverse();
+const ratings = Array.from({length: 11}, (_, index) => index / 2).reverse();
+const format = new Intl.NumberFormat(locale);
+---
+<Layout {locale} title={t.reviews} path="reviews">
+  <section class="archive" data-page-size={Math.max(1, Math.floor(site.pageSize))} data-locale={locale} data-count={t.count} data-page={t.page}>
+    <div class="section-head archive-heading"><h1>{t.all}</h1><p aria-live="polite" data-count-label>{t.count.replace('{n}', format.format(entries.length))}</p></div>
+    {entries.length > 0 ? <>
+      <form data-controls hidden>
+        <label class="search">{t.search}<input name="search" type="search" /></label>
+        <div class="filters">
+          <label>{t.genre}<select name="genre"><option value="">{t.any}</option>{genres.map(genre => <option value={genre}>{genreName(genre, locale)}</option>)}</select></label>
+          <label>{t.rating}<select name="rating"><option value="">{t.any}</option>{ratings.map(rating => <option value={rating}>{format.format(rating)}</option>)}</select></label>
+          <label>{t.year}<select name="year"><option value="">{t.any}</option>{years.map(year => <option>{year}</option>)}</select></label>
+          <label>{t.watchedYear}<select name="watchedYear"><option value="">{t.any}</option>{watched.map(year => <option>{year}</option>)}</select></label>
+          <label>{t.order}<select name="sort"><option value="newest">{t.newest}</option><option value="watched">{t.watched}</option><option value="rating">{t.top}</option></select></label>
+        </div>
+        <button type="reset">{t.reset}</button>
+      </form>
+      <noscript><p>{t.searchHelp}</p></noscript>
+      <p data-empty hidden>{t.empty}</p>
+      <div class="card-grid" data-grid>{entries.map(entry => <Card {entry} {locale} display={reviewDisplay(entry, locale, translations)} />)}</div>
+      <nav class="pagination" aria-label={t.reviews} data-pagination hidden>
+        <button type="button" data-previous>← {t.previous}</button>
+        <span aria-live="polite" data-page-label></span>
+        <button type="button" data-next>{t.next} →</button>
+      </nav>
+    </> : <p>{t.noReviews}</p>}
+  </section>
+</Layout>
+<script>
+  import { filterReviews } from '../../../lib/search';
+  const archive = document.querySelector<HTMLElement>('.archive');
+  const form = archive?.querySelector<HTMLFormElement>('form');
+  const grid = archive?.querySelector<HTMLElement>('[data-grid]');
+  const pagination = archive?.querySelector<HTMLElement>('[data-pagination]');
+  const previous = pagination?.querySelector<HTMLButtonElement>('[data-previous]');
+  const next = pagination?.querySelector<HTMLButtonElement>('[data-next]');
+  const pageLabel = pagination?.querySelector('[data-page-label]');
+  const countLabel = archive?.querySelector('[data-count-label]');
+  const empty = archive?.querySelector<HTMLElement>('[data-empty]');
+  if (archive && form && grid && pagination && previous && next && pageLabel && countLabel && empty) {
+    const size = Number(archive.dataset.pageSize);
+    const format = new Intl.NumberFormat(archive.dataset.locale);
+    const rows = [...grid.querySelectorAll<HTMLElement>('[data-review]')].map(element => {
+      const {title, genre, rating, year, watched, published} = element.dataset;
+      return {element, title, genre, rating, year, watched, published};
+    });
+    let page = 1;
+    const update = () => {
+      const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      const hits = filterReviews(rows, values);
+      const total = Math.max(1, Math.ceil(hits.length / size));
+      page = Math.min(total, Math.max(1, page));
+      const visible = hits.slice((page - 1) * size, page * size);
+      const active = new Set(visible);
+      rows.forEach(row => { row.element.hidden = !active.has(row); });
+      visible.forEach(row => grid.append(row.element));
+      empty.hidden = hits.length > 0;
+      pagination.hidden = total === 1;
+      previous.disabled = page === 1;
+      next.disabled = page === total;
+      countLabel.textContent = archive.dataset.count!.replace('{n}', format.format(hits.length));
+      pageLabel.textContent = archive.dataset.page!.replace('{n}', format.format(page)).replace('{total}', format.format(total));
+    };
+    form.addEventListener('submit', event => event.preventDefault());
+    form.addEventListener('input', () => { page = 1; update(); });
+    form.addEventListener('reset', () => queueMicrotask(() => { page = 1; update(); }));
+    previous.addEventListener('click', () => { page--; update(); if (previous.disabled) next.focus(); });
+    next.addEventListener('click', () => { page++; update(); if (next.disabled) previous.focus(); });
+    update();
+    form.hidden = false;
+  }
+</script>

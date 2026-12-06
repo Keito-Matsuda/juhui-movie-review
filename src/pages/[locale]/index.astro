@@ -1,0 +1,38 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Artwork from '../../components/Artwork.astro';
+import Card from '../../components/Card.astro';
+import { locales, site, type Locale } from '../../config/site';
+import { getReviews, getTranslations, reviewDisplay } from '../../lib/reviews';
+import { route } from '../../lib/routes';
+import { genreName, messages } from '../../i18n';
+export const getStaticPaths = () => locales.map(locale => ({params: {locale}}));
+const locale = Astro.params.locale as Locale;
+const t = messages[locale];
+const [reviews, translations] = await Promise.all([getReviews(), getTranslations()]);
+const featured = reviews.find(entry => entry.data.favorite && (entry.data.cover || entry.data.poster)) ?? reviews[0];
+const format = featured?.data.poster || !featured?.data.cover ? 'poster' : 'cover';
+const feature = featured && reviewDisplay(featured, locale, translations);
+const favorites = reviews.filter(entry => entry.data.favorite);
+---
+<Layout locale={locale}>
+  <section class="intro">
+    <h1>{site.title}</h1>
+    <p>{site.description[locale]}</p>
+  </section>
+  {featured && feature && <section class="feature">
+    <div class:list={['feature-art', {'poster-only': format === 'poster'}]}><Artwork path={featured.data.poster ?? featured.data.cover} alt={featured.data.poster ? featured.data.posterAlt : featured.data.coverAlt} kind={format} eager /></div>
+    <div class="feature-copy">
+      <p class="eyebrow">{t.featured}</p>
+      <h2 lang={feature.titleLanguage}>{feature.title}</h2>
+      <p class="feature-meta">{[featured.data.releaseYear, ...featured.data.genres.map(genre => genreName(genre, locale))].filter(Boolean).join(' · ')}</p>
+      {feature.excerpt && <p lang={feature.body.data.language}>{feature.excerpt}</p>}
+      <a class="feature-link" href={route(locale, `reviews/${featured.data.id}`)}>{t.read}</a>
+    </div>
+  </section>}
+  <section class="home-section">
+    <div class="section-head"><h2>{t.latest}</h2><a href={route(locale, 'reviews')}>{t.seeAll}</a></div>
+    {reviews.length ? <div class="card-grid">{reviews.slice(0, 3).map(entry => <Card {entry} {locale} display={reviewDisplay(entry, locale, translations)} />)}</div> : <p>{t.noReviews}</p>}
+  </section>
+  {favorites.length > 0 && <section class="home-section"><div class="section-head"><h2>{t.favorites}</h2></div><div class="card-grid">{favorites.slice(0, 3).map(entry => <Card {entry} {locale} display={reviewDisplay(entry, locale, translations)} />)}</div></section>}
+</Layout>

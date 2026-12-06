@@ -1,0 +1,21 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Artwork from '../../components/Artwork.astro';
+import { locales, site, type Locale } from '../../config/site';
+import { messages } from '../../i18n';
+export const getStaticPaths = () => locales.map(locale => ({params: {locale}}));
+const locale = Astro.params.locale as Locale;
+const t = messages[locale];
+const p = site.profile;
+const sections = [[t.films, p.films], [t.genres, p.genres], [t.directors, p.directors]] as const;
+const links = p.links.filter(link => /^https:\/\//i.test(link.url));
+---
+<Layout locale={locale} title={t.about} path="about">
+  <article class="profile">
+    <h1>{p.name || t.about}</h1>
+    {p.image && <Artwork path={p.image} alt={p.imageAlt} kind="profile" />}
+    <p>{p.bio[locale] || site.description[locale]}</p>
+    {sections.map(([title, items]) => items.length > 0 && <section><h2>{title}</h2><ul>{items.map(item => <li>{item}</li>)}</ul></section>)}
+    {links.length > 0 && <section><h2>{t.links}</h2><ul>{links.map(link => <li><a href={link.url} rel="me noopener noreferrer">{link.label}</a></li>)}</ul></section>}
+  </article>
+</Layout>

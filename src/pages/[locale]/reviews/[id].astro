@@ -1,0 +1,109 @@
+---
+import { render } from 'astro:content';
+import Layout from '../../../layouts/Layout.astro';
+import Artwork from '../../../components/Artwork.astro';
+import { locales, type Locale } from '../../../config/site';
+import { getReviews, getTranslations, type ReviewEntry, reviewDisplay } from '../../../lib/reviews';
+import { formatDate, genreName, languageNames, messages } from '../../../i18n';
+import { route } from '../../../lib/routes';
+export async function getStaticPaths() {
+  const rows = await getReviews();
+  return locales.flatMap(locale => rows.map((entry, index) => ({
+    params: {locale, id: entry.data.id}, props: {entry, previous: rows[index - 1], next: rows[index + 1]},
+  })));
+}
+interface Props { entry: ReviewEntry; previous?: ReviewEntry; next?: ReviewEntry; }
+const {entry, previous, next} = Astro.props;
+const locale = Astro.params.locale as Locale;
+const t = messages[locale];
+const d = entry.data;
+const translations = await getTranslations();
+const display = reviewDisplay(entry, locale, translations);
+const available = translations.get(d.id);
+const versions = locales.flatMap((language) => {
+  const version = language === d.language ? entry : available?.get(language);
+  return version ? [version] : [];
+});
+const panels = await Promise.all(versions.map(async item => ({
+  language: item.data.language, Content: (await render(item)).Content,
+})));
+const selected = display.body.data.language;
+const path = `reviews/${d.id}`;
+const credit = d.poster ? d.posterCredit : d.coverCredit;
+---
+<Layout {locale} title={display.title} {path} description={display.excerpt || (d.spoiler ? t.spoilers : undefined)}>
+  <article class="detail" data-review-detail>
+    <a class="back" href={route(locale, 'reviews')}>← {t.back}</a>
+    <header class="detail-heading">
+      {d.poster && <Artwork path={d.poster} alt={d.posterAlt} eager />}
+      <div>
+        <p class="eyebrow">{[d.releaseYear, ...d.genres.map(genre => genreName(genre, locale))].filter(Boolean).join(' · ')}</p>
+        <h1 lang={display.titleLanguage}>{display.title}</h1>
+        {d.originalTitle && d.originalTitle !== display.title && <p class="muted">{d.originalTitle}</p>}
+        {d.rating !== undefined && <p class="rating">★ {new Intl.NumberFormat(locale).format(d.rating)} / 5</p>}
+        {d.sample && <p class="note">{t.sample}</p>}
+      </div>
+    </header>
+    {!d.poster && d.cover && <Artwork path={d.cover} alt={d.coverAlt} kind="cover" eager />}
+    {credit && <p class="image-credit">
+      {credit.caption[locale]} · {credit.showLinks === false ? credit.author : <a href={credit.source}>{credit.author}</a>}
+      {' · '}{credit.showLinks !== false && credit.licenseUrl ? <a href={credit.licenseUrl}>{credit.license}</a> : credit.license}
+    </p>}
+    <dl class="facts">
+      {d.directors.length > 0 && <div><dt>{t.director}</dt><dd>{d.directors.join(', ')}</dd></div>}
+      {d.watchedDate && <div><dt>{t.viewed}</dt><dd><time datetime={d.watchedDate}>{formatDate(d.watchedDate, locale)}</time></dd></div>}
+      <div><dt>{t.published}</dt><dd><time datetime={d.publishedDate}>{formatDate(d.publishedDate, locale)}</time></dd></div>
+    </dl>
+    <div class="reading" data-reading data-selected={selected}>
+      {selected !== locale && <p class="note" data-original-note>{t.original} · <span lang={d.language}>{languageNames[d.language]}</span></p>}
+      {panels.length > 1 && <div class="translation-picker" hidden><label>{t.translations}
+        <select>{panels.map(panel => <option value={panel.language} selected={panel.language === selected}>{languageNames[panel.language]}</option>)}</select>
+      </label></div>}
+      {panels.map(({language, Content}) => <section lang={language} data-language={language} hidden={language !== selected} class="prose">
+        {d.spoiler ? <details class="spoiler"><summary>{t.reveal}</summary><Content /></details> : <Content />}
+      </section>)}
+    </div>
+    {d.gallery.length > 0 && <section class="gallery"><h2>{t.gallery}</h2><div>{d.gallery.map(item => <Artwork path={item.path} alt={item.alt} kind="gallery" />)}</div></section>}
+    <nav class="neighbors near-links" aria-label={t.reviews}>
+      {previous && <a data-review-link href={route(locale, `reviews/${previous.data.id}`)}>← {reviewDisplay(previous, locale, translations).title}</a>}
+      {next && <a data-review-link href={route(locale, `reviews/${next.data.id}`)}>{reviewDisplay(next, locale, translations).title} →</a>}
+    </nav>
+  </article>
+</Layout>
+<script>
+  const detail = document.querySelector<HTMLElement>('[data-review-detail]');
+  const reading = detail?.querySelector<HTMLElement>('[data-reading]');
+  const picker = reading?.querySelector<HTMLElement>('.translation-picker');
+  const select = picker?.querySelector('select');
+  if (detail && reading) {
+    const page = new URL(window.location.href);
+    const defaultLanguage = reading.dataset.selected ?? '';
+    const panels = [...reading.querySelectorAll<HTMLElement>('[data-language]')];
+    const note = reading.querySelector<HTMLElement>('[data-original-note]');
+    const links = [...detail.querySelectorAll<HTMLAnchorElement>('[data-review-link]')];
+
+    function applyLanguage(preference: string | null) {
+      const chosen = panels.find(panel => panel.dataset.language === preference);
+      const language = chosen?.dataset.language ?? defaultLanguage;
+      if (select) select.value = language;
+      panels.forEach(panel => { panel.hidden = panel.dataset.language !== language; });
+      if (note) note.hidden = !!chosen;
+      for (const link of links) {
+        const destination = new URL(link.href);
+        if (preference) destination.searchParams.set('lang', preference);
+        else destination.searchParams.delete('lang');
+        link.href = destination.href;
+      }
+    }
+
+    applyLanguage(page.searchParams.get('lang'));
+    if (picker && select) {
+      picker.hidden = false;
+      select.addEventListener('change', () => {
+        page.searchParams.set('lang', select.value);
+        history.replaceState(history.state, '', page);
+        applyLanguage(select.value);
+      });
+    }
+  }
+</script>

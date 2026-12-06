@@ -1,0 +1,36 @@
+{
+  "name": "juhui-movie-review",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "astro dev --force",
+    "drafts": "astro dev --mode drafts --host 127.0.0.1",
+    "prebuild": "node scripts/content.ts validate --public-images",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro sync && tsc --noEmit",
+    "content": "node scripts/content.ts",
+    "images": "node scripts/images.ts",
+    "import:notion": "node scripts/import.ts",
+    "check:dist": "node scripts/check-dist.ts",
+    "test": "node --test tests/*.test.ts",
+    "test:e2e": "node --test tests/browser.e2e.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/yauzl": "2.10.3",
+    "playwright": "1.61.1",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "astro": "6.1.5",
+    "sharp": "0.34.5",
+    "yaml": "2.8.2",
+    "yauzl": "2.10.0",
+    "zod": "4.3.6"
+  }
+}

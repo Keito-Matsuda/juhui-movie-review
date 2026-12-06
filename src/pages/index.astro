@@ -1,0 +1,10 @@
+---
+import { site } from '../config/site';
+import { route } from '../lib/routes';
+const target = route(site.defaultLocale);
+---
+<!doctype html>
+<html lang={site.defaultLocale}>
+  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>{site.title}</title><meta http-equiv="refresh" content={`0; url=${target}`} /></head>
+  <body><a href={target}>{site.title}</a></body>
+</html>

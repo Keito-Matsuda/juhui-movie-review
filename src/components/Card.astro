@@ -1,0 +1,31 @@
+---
+import Artwork from './Artwork.astro';
+import { type ReviewEntry, type reviewDisplay } from '../lib/reviews';
+import { type Locale } from '../config/site';
+import { messages, genreName, formatDate } from '../i18n';
+import { route } from '../lib/routes';
+interface Props { entry: ReviewEntry; locale: Locale; display: ReturnType<typeof reviewDisplay>; }
+const { entry, locale, display } = Astro.props;
+const d = entry.data;
+const t = messages[locale];
+const image = d.poster ?? d.cover;
+---
+<article class="review-card" data-review data-title={[display.title, d.title, d.originalTitle, ...Object.values(d.localizedTitles ?? {}).map(item => item.title)].filter(Boolean).join(' ')}
+  data-genre={d.genres.join(' ')} data-rating={d.rating} data-year={d.releaseYear}
+  data-watched={d.watchedDate} data-published={d.publishedDate}>
+  <a class="card-art" aria-label={display.title} lang={display.titleLanguage} href={route(locale, `reviews/${d.id}`)}>
+    <Artwork path={image} kind={d.poster || !d.cover ? 'poster' : 'cover'} alt={d.poster ? d.posterAlt : d.coverAlt} />
+  </a>
+  <div class="card-body">
+    <div class="card-meta">{d.genres.map(genre => genreName(genre, locale)).join(' · ')}{d.releaseYear && <span>{d.releaseYear}</span>}</div>
+    <h3 lang={display.titleLanguage}><a href={route(locale, `reviews/${d.id}`)}>{display.title}</a></h3>
+    {d.originalTitle && d.originalTitle !== display.title && <p class="muted">{d.originalTitle}</p>}
+    {d.spoiler ? <p class="note">{t.spoilers}</p> : <p lang={display.body.data.language} class="card-excerpt">{display.excerpt}</p>}
+    <div class="card-footer">
+      {d.rating !== undefined && <span class="rating" aria-label={`${t.rating} ${d.rating}/5`}>★ {new Intl.NumberFormat(locale).format(d.rating)}</span>}
+      {d.watchedDate && <time datetime={d.watchedDate}>{formatDate(d.watchedDate, locale)}</time>}
+      {d.sample && <span>{t.sample}</span>}
+      {d.draft && <span>{t.draft}</span>}
+    </div>
+  </div>
+</article>
