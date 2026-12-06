@@ -39,6 +39,8 @@ favorite: false
 spoiler: false
 sample: false
 draft: false
+poster: movies/demon-slayer-infinity-castle-2025/poster.webp
+posterAlt: 劇場版「鬼滅の刃」無限城編 第一章の日本版公式ポスター
 posterCredit:
   caption:
     ko: 포스터 출처 (Aniplex)
