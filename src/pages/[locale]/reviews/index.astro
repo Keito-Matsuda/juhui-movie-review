@@ -10,7 +10,6 @@ const t = messages[locale];
 const [entries, translations] = await Promise.all([getReviews(), getTranslations()]);
 const genres = [...new Set(entries.flatMap(entry => entry.data.genres))].sort((a,b) => genreName(a, locale).localeCompare(genreName(b, locale), locale));
 const years = [...new Set(entries.flatMap(({data}) => data.releaseYear ?? []))].sort((a,b) => b-a);
-const watched = [...new Set(entries.flatMap(({data}) => data.watchedDate?.slice(0,4) ?? []))].sort().reverse();
 const ratings = Array.from({length: 11}, (_, index) => index / 2).reverse();
 const format = new Intl.NumberFormat(locale);
 ---
@@ -24,8 +23,7 @@ const format = new Intl.NumberFormat(locale);
           <label>{t.genre}<select name="genre"><option value="">{t.any}</option>{genres.map(genre => <option value={genre}>{genreName(genre, locale)}</option>)}</select></label>
           <label>{t.rating}<select name="rating"><option value="">{t.any}</option>{ratings.map(rating => <option value={rating}>{format.format(rating)}</option>)}</select></label>
           <label>{t.year}<select name="year"><option value="">{t.any}</option>{years.map(year => <option>{year}</option>)}</select></label>
-          <label>{t.watchedYear}<select name="watchedYear"><option value="">{t.any}</option>{watched.map(year => <option>{year}</option>)}</select></label>
-          <label>{t.order}<select name="sort"><option value="newest">{t.newest}</option><option value="watched">{t.watched}</option><option value="rating">{t.top}</option></select></label>
+          <label>{t.order}<select name="sort"><option value="newest">{t.newest}</option><option value="rating">{t.top}</option></select></label>
         </div>
         <button type="reset">{t.reset}</button>
       </form>
@@ -55,8 +53,8 @@ const format = new Intl.NumberFormat(locale);
     const size = Number(archive.dataset.pageSize);
     const format = new Intl.NumberFormat(archive.dataset.locale);
     const rows = [...grid.querySelectorAll<HTMLElement>('[data-review]')].map(element => {
-      const {title, genre, rating, year, watched, published} = element.dataset;
-      return {element, title, genre, rating, year, watched, published};
+      const {title, genre, rating, year, published} = element.dataset;
+      return {element, title, genre, rating, year, published};
     });
     let page = 1;
     const update = () => {

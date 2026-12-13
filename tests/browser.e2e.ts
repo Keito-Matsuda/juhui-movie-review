@@ -57,13 +57,21 @@ test('static archive, details, themes and pagination work across three viewport 
   const page = await browser.newPage();
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => { if(response.status() >= 400) errors.push(response.url()); });
-  for (const [locale, width] of [['en',1280],['ja',768],['es',390],['ko',360]] as const) {
+  await page.goto(origin + base);
+  await page.waitForURL(origin + base + 'ko/reviews/');
+  const viewports = [['en',1280,'All reviews'],['ja',768,'すべてのレビュー'],['es',390,'Todas las reseñas'],['ko',360,'모든 리뷰']] as const;
+  for (const [locale, width, heading] of viewports) {
     await page.setViewportSize({width,height:900});
     await page.goto(origin + base + locale + '/');
+    await page.waitForURL(origin + base + locale + '/reviews/');
     assert.equal(await page.locator('html').getAttribute('lang'),locale);
-    assert.equal(await page.locator('h1').textContent(),'My Film Diary');
+    assert.equal(await page.getByRole('heading',{level:1,name:heading}).isVisible(),true);
+    assert.equal(await page.locator('.site-header nav a').count(),1);
+    assert.equal(await page.locator('.site-header .wordmark').getAttribute('href'),`${base}${locale}/reviews/`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
-    assert.equal(await page.locator('.feature img').evaluate(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0),true);
+    const poster = page.locator('[data-review]:visible img').first();
+    await poster.evaluate((image: HTMLImageElement) => image.decode());
+    assert.equal(await poster.evaluate((image: HTMLImageElement) => image.naturalWidth > 0),true);
   }
   await page.goto(origin + base + 'en/reviews/');
   assert.equal(await page.locator('[data-review]:visible').count(),12);
@@ -112,10 +120,10 @@ test('static archive, details, themes and pagination work across three viewport 
   assert.equal(await reviewBody.getAttribute('lang'),'ja');
   await page.reload();
   assert.equal(await reviewBody.getAttribute('lang'),'ja');
-  await page.goto(origin + base + 'en/about/');
-  assert.equal(await page.getByRole('heading',{name:'About',exact:true}).isVisible(),true);
   assert.deepEqual(errors,[]);
+  assert.equal((await fetch(origin + base + 'en/about/')).status,404);
   assert.equal((await fetch(origin + base + 'en/reviews/local-only/')).status,404);
+  assert.equal((await fetch(origin + base + 'en/review-template/titanic/')).status,404);
   await page.close();
 });
 
@@ -143,11 +151,19 @@ test('private desktop preview displays imported drafts, then approval prepares t
   assert.equal(template?.status(),200);
   assert.equal(await page.getByText('レビューテンプレートの非公開プレビュー',{exact:true}).isVisible(),true);
   assert.equal(await page.locator('.reading .prose[lang=ja]').innerText(),'非公開の翻訳テスト。');
-  assert.equal(await page.getByText('鑑賞日',{exact:true}).isVisible(),true);
-  assert.equal(await page.locator('time[datetime="2026-12-03"]').isVisible(),true);
+  assert.equal(await page.getByText('鑑賞日',{exact:true}).count(),0);
+  assert.equal(await page.locator('time[datetime="2026-12-03"]').count(),0);
+  assert.equal(await page.locator('time[datetime="2026-12-04"]').isVisible(),true);
   assert.match(await page.locator('.detail-heading').innerText(), /SF[\s\S]*4\.5/);
   assert.equal(await page.locator('.languages a[hreflang=en]').getAttribute('href'),'/en/review-template/local-only/');
-  assert.equal((await page.goto(origin+'/ja/review-template/titanic/'))?.status(),404);
+  assert.equal((await page.goto(origin+'/ja/review-template/titanic/'))?.status(),200);
+  assert.equal(await page.getByRole('heading',{name:'タイタニック',exact:true}).isVisible(),true);
+  assert.equal(await page.getByText('レビューテンプレートの非公開プレビュー',{exact:true}).isVisible(),true);
+  assert.equal(await page.locator('.reading .prose').getAttribute('lang'),'ja');
+  await page.locator('.languages summary').click();
+  await page.getByRole('link',{name:'한국어'}).click();
+  await page.waitForURL(origin+'/ko/review-template/titanic/');
+  assert.equal(await page.getByRole('heading',{name:'타이타닉',exact:true}).isVisible(),true);
   const result = run(['scripts/content.ts','promote','local-only']);
   assert.match(result,/dryRun: true/);
   assert.match(run(['scripts/content.ts','promote','local-only','--approved']),/local-only\.md/);

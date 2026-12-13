@@ -1,0 +1,19 @@
+---
+import { site, type Locale } from '../config/site';
+import { messages } from '../i18n';
+import { route } from '../lib/routes';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const target = route(locale, 'reviews');
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{site.title}</title>
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+  </head>
+  <body><a href={target}>{messages[locale].reviews}</a></body>
+</html>

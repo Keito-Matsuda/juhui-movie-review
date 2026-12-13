@@ -1,12 +1,14 @@
 # Tu primer diario de cine
 
-1. Crea una cuenta de GitHub e inicia sesión en GitHub Desktop. En la plantilla pulsa **Use this template**, crea tu repositorio y clónalo a tu Mac.
+1. Inicia sesión en GitHub y en GitHub Desktop con tu cuenta. Si ya tienes tu repositorio, ábrelo en GitHub. Si te dieron una plantilla, pulsa **Use this template → Create a new repository** y elige tu cuenta como propietaria. En tu repositorio, pulsa **Code → Open with GitHub Desktop** y clónalo a tu Mac.
 2. Abre la carpeta local en **Codex para escritorio** o en el **modo Code de Claude Desktop**. Pide «Configura mi diario y muéstrame una vista previa» y abre la dirección que te indique. Revisa y completa los avisos de inicio de sesión, instalación y permisos de macOS.
-3. Prueba «Cambia el nombre del sitio», «Pon un fondo beige» o «Añade este texto a mi perfil». En Claude Code, si aparecen las habilidades, puedes usar `/setup` o `/preview`. [Guía de Codex](https://learn.chatgpt.com/docs/app) · [Guía de Claude Code](https://code.claude.com/docs/en/desktop)
+3. Prueba «Cambia el nombre del sitio» o «Pon un fondo beige». En Claude Code, si aparecen las habilidades, puedes usar `/setup` o `/preview`. [Guía de Codex](https://learn.chatgpt.com/docs/app) · [Guía de Claude Code](https://code.claude.com/docs/en/desktop)
 
 ## Gestiona tus reseñas
 
-Da el título y tu reseña al asistente y pide que la guarde como borrador. Para editarla o borrarla, indica la película y el cambio. Comprueba los archivos afectados y cómo recuperarlos antes de autorizar el borrado. Adjunta la foto o guárdala en `workspace/temporary/` con Finder e indica su nombre. Pide una traducción o una vista previa en el idioma que prefieras y abre la dirección local.
+Para ver un ejemplo, pide «Abre la reseña de Titanic en la vista previa privada en español». Después, da al asistente el título de la película, tus impresiones y tu puntuación de 0 a 5 estrellas, en pasos de media estrella. Puedes omitir la puntuación. Revisa el texto en el chat antes de aprobarlo y comprueba el borrador y sus traducciones en la vista previa privada.
+
+Para editar o borrar una reseña, indica la película y el cambio. Comprueba los archivos afectados y cómo recuperarlos antes de autorizar el borrado. Para añadir el cartel, comparte la página de donde procede o adjunta el archivo. Si el asistente no puede leer el archivo adjunto, guárdalo en `workspace/temporary/` con Finder e indica su nombre. [Guía de imágenes](../IMAGE_MANAGEMENT.md)
 
 ## Importa desde Notion
 

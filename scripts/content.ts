@@ -69,9 +69,7 @@ export async function validateContent(checkUnusedImages = false) {
     }
     keys.add(key);
   }
-  if (site.profile.image) await regularFile(artworkDir, site.profile.image);
   if (checkUnusedImages) {
-    if (site.profile.image) referencedImages.add(site.profile.image);
     for (const file of await listFiles(artworkDir)) {
       const path = file.slice(artworkDir.length + 1);
       if (basename(file) === '.DS_Store') continue;

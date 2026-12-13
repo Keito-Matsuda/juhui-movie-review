@@ -2,7 +2,7 @@
 
 ## Create your copy
 
-When the maintainer publishes the starter repository, they can mark it as a template in GitHub repository settings. On the template's repository page, choose **Use this template**, create your own repository, and clone it with GitHub Desktop. For a GitHub Free personal account, use a public repository for Pages. Public repositories expose the committed source and history. Back up `workspace/` independently. [GitHub template instructions](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template) · [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+If the repository already belongs to your GitHub account, clone it with GitHub Desktop. To create your own repository from a template, choose **Use this template** and select your account as the owner. When that button is missing, the maintainer can enable the template in repository settings or provide the address of your own repository. For a GitHub Free personal account, use a public repository for Pages. Public repositories expose the committed source and history. Back up `workspace/` independently. [GitHub template instructions](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template) · [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 
 ## First deployment
 

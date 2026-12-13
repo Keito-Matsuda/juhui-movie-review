@@ -1,12 +1,17 @@
 ---
+import { getCollection } from 'astro:content';
 import ReviewDetail from '../../../components/ReviewDetail.astro';
 import { locales, type Locale } from '../../../config/site';
 import { draftMode, getReviews, type ReviewEntry } from '../../../lib/reviews';
 
 export async function getStaticPaths() {
   if (!draftMode) return [];
-  const drafts = (await getReviews()).filter(entry => entry.data.draft);
-  return locales.flatMap(locale => drafts.map(entry => ({
+  const entries = (await getReviews()).filter(entry => entry.data.draft);
+  if (!entries.some(entry => entry.data.id === 'titanic')) {
+    const sample = await getCollection('reviews', ({data}) => data.id === 'titanic' && data.sample && !data.draft);
+    entries.push(...sample);
+  }
+  return locales.flatMap(locale => entries.map(entry => ({
     params: {locale, id: entry.data.id}, props: {entry},
   })));
 }

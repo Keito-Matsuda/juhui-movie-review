@@ -6,4 +6,4 @@ import { route } from '../lib/routes';
 const locale = site.defaultLocale;
 const t = messages[locale];
 ---
-<Layout {locale} title={t.notFound}><section class="intro"><h1>{t.notFound}</h1><a href={route(locale)}>{t.home}</a></section></Layout>
+<Layout {locale} title={t.notFound}><section class="intro"><h1>{t.notFound}</h1><a href={route(locale, 'reviews')}>{t.back}</a></section></Layout>

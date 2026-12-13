@@ -47,7 +47,6 @@ const credit = d.poster ? d.posterCredit : d.coverCredit ?? d.posterCredit;
     </p>}
     <dl class="facts">
       {directors.length > 0 && <div><dt>{t.director}</dt><dd lang={directorsLanguage}>{directors.join(', ')}</dd></div>}
-      {d.watchedDate && <div><dt>{t.viewed}</dt><dd><time datetime={d.watchedDate}>{formatDate(d.watchedDate, locale)}</time></dd></div>}
       <div><dt>{t.published}</dt><dd><time datetime={d.publishedDate}>{formatDate(d.publishedDate, locale)}</time></dd></div>
     </dl>
     <div class="reading">

@@ -2,17 +2,17 @@ import { basename, resolve } from 'node:path';
 import sharp from 'sharp';
 import { images } from '../src/config/images.ts';
 import { id } from '../src/lib/schema.ts';
-import { artworkDir, atomicWrite, hash, listFiles, readLimited, regularFile, workspace } from './storage.ts';
+import { atomicWrite, hash, listFiles, readLimited, regularFile, workspace } from './storage.ts';
 
 const originalDir = resolve(workspace, 'original-images');
 const processedDir = resolve(workspace, 'images');
 type Kind = Exclude<keyof typeof images, 'quality'>;
-const kinds = ['poster', 'cover', 'gallery', 'profile'];
+const kinds = ['poster', 'cover', 'gallery'];
 
 export async function prepareImage(file: string, kind: Kind, owner: string, name?: string, crop = false) {
   id.parse(owner);
   if (name) id.parse(name);
-  if (!kinds.includes(kind)) throw new Error('Choose poster, cover, gallery or profile');
+  if (!kinds.includes(kind)) throw new Error('Choose poster, cover or gallery');
   if (crop && kind === 'poster') throw new Error('Keep the full official poster. Omit --crop.');
   const source = await regularFile(workspace, file);
   const bytes = await readLimited(source, 30_000_000);
@@ -41,8 +41,7 @@ export async function prepareImage(file: string, kind: Kind, owner: string, name
     });
   }
   const imageName = name ?? (kind === 'gallery' ? hash(processed).slice(0, 12) : kind);
-  const reference = kind === 'profile' ? `profile/${owner}/${imageName}.webp`
-    : `movies/${owner}/${kind === 'gallery' ? 'gallery/' : ''}${imageName}.webp`;
+  const reference = `movies/${owner}/${kind === 'gallery' ? 'gallery/' : ''}${imageName}.webp`;
   let duplicate = false;
   await atomicWrite(processedDir, reference, processed).catch(async error => {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
@@ -59,12 +58,6 @@ async function main() {
     const name = options.find(value => !value.startsWith('--'));
     return console.log(await prepareImage(source, kind as Kind, owner, name, options.includes('--crop')));
   }
-  if (command === 'promote-profile') {
-    if (!/^profile\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(source ?? '')) throw new Error('Expected a prepared profile image reference');
-    const input = await regularFile(processedDir, source);
-    if (kind !== '--approved') return console.log({profile: source, dryRun: true});
-    return console.log(await atomicWrite(artworkDir, source, await readLimited(input, 30_000_000)));
-  }
   if (command === 'duplicates') {
     const byHash = new Map<string, string[]>();
     for (const file of await listFiles(processedDir)) {
@@ -80,6 +73,6 @@ async function main() {
     }
     return console.log('Private images validated.');
   }
-  throw new Error('Use prepare <workspace file> <poster|cover|gallery|profile> <owner-id> [name] [--crop], duplicates, validate, or promote-profile <reference> [--approved].');
+  throw new Error('Use prepare <workspace file> <poster|cover|gallery> <owner-id> [name] [--crop], duplicates, or validate.');
 }
 if (process.argv[1] === import.meta.filename) main().catch(error => {console.error(error.message); process.exitCode = 1;});

@@ -1,19 +1,28 @@
 # はじめての映画日記
 
-1. GitHubでアカウントを作り、GitHub Desktopにサインインします。テンプレートの **Use this template** から自分のリポジトリを作り、GitHub DesktopでMacに複製します。
-2. 複製したフォルダを **Codexデスクトップアプリ** または **Claude DesktopのCodeモード** で、ローカルプロジェクトとして開きます。「映画日記をセットアップしてプレビューを見せて」と頼み、案内されたURLを開きます。サインイン、インストール、Macの権限の画面は、内容を確認して自分で操作します。
-3. 「サイトの名前を変えて」「背景をベージュにして」「この自己紹介を追加して」のように、普段の言葉で頼めます。Claude Codeでスキルが表示される場合は、`/setup` や `/preview` も使えます。[Codexの案内](https://learn.chatgpt.com/docs/app) · [Claude Codeの案内](https://code.claude.com/docs/en/desktop)
+Macで映画日記を開き、最初のレビューを自分のGitHubアカウントで公開するまでの手順です。インストールやファイルの操作はAIに頼めます。
 
-## レビューを管理する
+## 1. 自分の映画日記を開く
 
-「『映画名』のレビューを下書きにして」と、タイトルと感想を渡します。編集や削除も対象と変更内容を伝えます。削除の前に対象と復元方法を確認してください。確認用のスクショはチャットに添付できます。レビューで公開する画像は、AIが添付ファイルを読める場合はその画像を使えます。読めない場合はFinderで `workspace/temporary/` に保存して名前を伝えます。映画タイトルの表記は、配給元などの出典を調べてから登録するよう頼めます。「スペイン語に翻訳して」「下書きを日本語で見せて」と頼み、案内されたローカルURLで確認できます。
+1. 自分のGitHubアカウントでサインインします。映画日記がすでに自分のリポジトリに入っていれば、そちらを使います。テンプレートを受け取った場合は **Use this template → Create a new repository** を押し、**Owner** で自分のアカウントを選びます。中身を確認してから公開したい場合は、最初は **Private** を選べます。テンプレートのボタンが見当たらなければ、渡してくれた人に設定を有効にしてもらうか、自分用のリポジトリのURLを聞いてください。 [GitHubのテンプレートガイド](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
+2. 自分のリポジトリで **Code → Open with GitHub Desktop** を選びます。GitHub Desktopに同じアカウントでサインインし、Macで保存する場所を選んで **Clone** を押します。 [GitHub Desktopのガイド](https://docs.github.com/en/desktop/adding-and-cloning-repositories/cloning-and-forking-repositories-from-github-desktop)
+3. **Codexデスクトップアプリ** または **Claude DesktopのCodeモード** で、複製したフォルダをローカルプロジェクトとして開きます。サインインやmacOSの権限を確認する画面は、内容を読んで自分で操作します。 [Codexのガイド](https://learn.chatgpt.com/docs/app) · [Claude Codeのガイド](https://code.claude.com/docs/en/desktop)
+4. チャットで「映画日記をセットアップして。このフォルダが私のGitHubリポジトリにつながっているか確認して、プレビューを開いて」と頼みます。AIが必要なツールとフォルダを確認します。案内されたURLを開きます。`127.0.0.1` で始まるURLは、自分のMacで見るプレビューです。
 
-映画ごとに原語タイトル入りの公式ポスターを1枚だけ保存し、4言語の全画面で共用します。ネット上の画像は「このページのポスターを使いたい」と出典のURLを渡してください。AIが作者・利用条件を確認し、ダウンロードできる画像をMacに保存します。テンプレートに同梱できるものは、指定されたクレジットを付け、縦横比を保ったWebPに変換してプレビューします。取得に使った一時ファイルは変換結果を確認して片付けます。
+## 2. 最初のレビューを書く
 
-## Notionから移す
+1. 「タイタニックのレビュー見本を日本語で非公開プレビューして」と頼むと、ポスター、星評価、本文がどう表示されるか確認できます。サイトの上部で表示言語を切り替えられます。
+2. 「レビューを書きたい」と頼み、映画のタイトル、感想、星評価（0〜5、0.5刻み）を伝えます。AIがチャットに出した本文を読み、よければ承認します。その後、非公開プレビューでポスター、本文、翻訳を確認します。評価は空欄にもできます。
+3. 公式ポスターは映画ごとに原語タイトル入りの1枚を全言語で使います。新しい画像を使う場合は、出典のURLを伝えるか、ファイルを添付します。添付をAIが読み込めない場合は、複製したフォルダの `workspace/temporary/` に保存してファイル名を伝えます。 [画像のガイド](../IMAGE_MANAGEMENT.md)
 
-デスクトップアプリで公式Notion MCPに接続し、自分で認証します。対象のリンクを指定して最初の5件を取り込み、下書きを確認してから続きを頼みます。接続できない場合は **Markdown & CSV** で書き出したZIPかフォルダを `workspace/imports/` に保存します。[移行ガイド](../NOTION_IMPORT.md)
+## 3. 自分のURLで公開する
 
-## 公開と復元
+1. 「このレビューの公開を準備して、公開するファイルとGitHubリポジトリのURLを見せて」と頼みます。本文、翻訳、画像とリポジトリの所有者を確認します。GitHub FreeでPagesを使う場合、リポジトリを **Public** にする必要があり、ソースファイルもGitHubで閲覧できます。 [GitHub Pagesのガイド](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+2. 自分のリポジトリで **Settings → Pages** を開き、**Source** を **GitHub Actions** に設定します。公開する内容と送信先を確認したら、GitHubに送ってよいとAIに伝えます。
+3. GitHubの **Actions** で公開の結果とURLを確認します。初回の処理が始まらない場合は **Deploy movie diary to GitHub Pages → Run workflow** で `main` を選んで実行できます。公開URLを開いて、レビューが表示されることを確認します。 [公開手順](../DEPLOYMENT.md)
 
-自分のGitHubリポジトリで **Settings → Pages** を開き、公開元を **GitHub Actions** に設定します。「公開される内容を見せて」と頼み、ファイルと送信先を確認して承認します。処理後に公開URLを開きます。更新時も同じ手順です。困ったときは画面やエラー文をAIに伝えます。「この変更だけ元に戻して」と頼むこともできます。Macを替える前に `workspace/` をバックアップしてください。[公開手順](../DEPLOYMENT.md) · [操作と復元](../OPERATIONS.md)
+## 次にできること
+
+- 「サイト名を変えて」「サンプルレビューをサイトで非表示にして」と頼めます。同梱のサンプルレビュー5件は練習に使えます。
+- Notionから移す場合は、使っているアプリで公式Notion MCPにサインインし、対象のリンクを伝えます。まず5件を下書きとして取り込み、内容を確認します。接続できない場合は **Markdown & CSV** で書き出したZIPかフォルダを `workspace/imports/` に保存します。 [Notion移行ガイド](../NOTION_IMPORT.md)
+- エラーが出たら文面をAIに伝えます。編集・削除を頼むときは映画名を指定し、削除前に対象と戻し方を確認します。Macを替える前に、下書きや元画像が入った `workspace/` を別にバックアップしてください。 [操作と復元](../OPERATIONS.md)

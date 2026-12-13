@@ -3,6 +3,7 @@ export type Locale = typeof locales[number];
 
 export const site = {
   title: 'My Film Diary',
+  icon: '📽️',
   defaultLocale: 'ko' as Locale,
   defaultTheme: 'system' as 'system' | 'light' | 'dark',
   pageSize: 12,
@@ -12,15 +13,5 @@ export const site = {
     ja: '映画が終わったあとも心に残るシーンや物語を綴ります。',
     en: 'A diary of the scenes and stories that stay with me after the credits roll.',
     es: 'Un diario de las escenas e historias que se quedan conmigo después de los créditos.',
-  },
-  profile: {
-    name: '',
-    image: '',
-    imageAlt: '',
-    bio: {} as Partial<Record<Locale, string>>,
-    films: [] as string[],
-    genres: [] as string[],
-    directors: [] as string[],
-    links: [] as {label: string; url: string}[],
   },
 };

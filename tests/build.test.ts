@@ -19,6 +19,7 @@ test('root and project builds include 125 synthetic reviews, localize routes and
       const env = {...process.env, PAGES_BASE_PATH:base, PAGES_SITE_URL:'https://example.github.io'};
       run([astro,'build'],env);
       assert.match(run(['scripts/check-dist.ts'],env), /Verified \d+ public files/);
+      assert.ok((await html('index.html')).includes(`content="0; url=${base}/ko/reviews/"`));
       const sampleTitles = {ko:'푸른 시간', ja:'青の時間', en:'Blue Hour', es:'La hora azul'};
       const sampleExcerpts = {ko:'해가 지고 도시가', ja:'日が沈み、街が', en:'A film about the brief moment', es:'Una película sobre ese breve instante'};
       for (const locale of ['ko','ja','en','es'] as const) {
@@ -27,6 +28,12 @@ test('root and project builds include 125 synthetic reviews, localize routes and
         assert.equal([...archive.matchAll(/data-review(?:\s|>)/g)].length, publicReviewCount);
         assert.match(archive,/data-page-size="12"/);
         assert.doesNotMatch(archive,/Private journal marker|local-only|workspace/);
+        assert.doesNotMatch(archive,/data-watched|name="watchedYear"|value="watched"|<time\b/);
+        assert.ok(archive.includes(`>${sampleTitles[locale]}</a>`));
+        assert.ok(archive.includes(sampleExcerpts[locale]));
+        const entry = await html(`${locale}/index.html`);
+        assert.ok(entry.includes(`content="0; url=${base}/${locale}/reviews/"`));
+        await assert.rejects(html(`${locale}/about/index.html`), {code:'ENOENT'});
         if (locale === 'ko') {
           assert.match(archive, />야간열차<\/a>/);
           assert.match(archive, /동트기 전 차창 밖 풍경/);
@@ -43,12 +50,10 @@ test('root and project builds include 125 synthetic reviews, localize routes and
           assert.match(detail, /<img [^>]*src="[^"]*\/_astro\/poster\.[^"]+\.webp"/);
           assert.doesNotMatch(detail, /\bsrcset=/);
           assert.match(detail, /class="artwork poster"/);
+          assert.equal([...detail.matchAll(/<time\b/g)].length, 1);
           assert.doesNotMatch(archive + detail, /<img [^>]*src="https:\/\//);
           assert.doesNotMatch(detail, /class="official-link"/);
         }
-        const home = await html(`${locale}/index.html`);
-        assert.ok(home.includes(`<h2 lang="${locale}">${sampleTitles[locale]}</h2>`));
-        for (const page of [home, archive]) assert.ok(page.includes(sampleExcerpts[locale]));
         for (const id of ['blue-hour','after-rain','daylight','far-shore','midnight-train','moss-cabin','red-curtain']) {
           const detail = await html(`${locale}/reviews/${id}/index.html`);
           assert.ok(detail.includes(`<section lang="${locale}" class="prose">`), `${locale}/${id} should display its translation`);

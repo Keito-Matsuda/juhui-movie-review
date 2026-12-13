@@ -5,7 +5,7 @@ import type { ImageMetadata } from 'astro';
 interface Props {
   path?: string;
   alt?: string;
-  kind?: 'poster' | 'cover' | 'gallery' | 'profile';
+  kind?: 'poster' | 'cover' | 'gallery';
   eager?: boolean;
 }
 const {path, alt = '', kind = 'poster', eager = false} = Astro.props;

@@ -26,15 +26,15 @@ test('review fields validate and retain stable identity and optional rating', as
 
 test('archive filters and sorts the full results in all supported alphabets', () => {
   const dataset = [
-    {title:'La Cámara', genre:'drama', rating:'4', year:'2020', watched:'2026-12-02', published:'2026-12-03'},
-    {title:'カメラ', genre:'mystery', rating:'0', year:'2010', watched:'2025-10-03', published:'2026-12-04'},
-    {title:'카메라', genre:'drama', rating:'5', year:'2020', watched:'2026-11-18', published:'2026-12-03'},
+    {title:'La Cámara', genre:'drama', rating:'4', year:'2020', published:'2026-12-03'},
+    {title:'カメラ', genre:'mystery', rating:'0', year:'2010', published:'2026-12-04'},
+    {title:'카메라', genre:'drama', rating:'5', year:'2020', published:'2026-12-05'},
   ];
   assert.equal(filterReviews(dataset, {search:'camara'})[0], dataset[0]);
   assert.equal(filterReviews(dataset, {search:'카메라'})[0], dataset[2]);
   assert.equal(filterReviews(dataset, {rating:'0', search:'カメラ'})[0], dataset[1]);
-  assert.deepEqual(filterReviews(dataset, {genre:'drama', year:'2020', watchedYear:'2026', sort:'rating'}), [dataset[2],dataset[0]]);
-  assert.deepEqual(filterReviews(dataset, {sort:'watched'}), [dataset[0],dataset[2],dataset[1]]);
+  assert.deepEqual(filterReviews(dataset, {genre:'drama', year:'2020', sort:'rating'}), [dataset[2],dataset[0]]);
+  assert.deepEqual(filterReviews(dataset, {sort:'newest'}), [dataset[2],dataset[1],dataset[0]]);
   assert.equal(filterReviews(dataset, {search:'empty'}).length, 0);
 });
 
